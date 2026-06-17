@@ -1,4 +1,5 @@
 import { Midi } from '@tonejs/midi'
+import { extractLyrics, type LyricLine } from './karParser'
 
 export interface ParsedNote {
   time: number
@@ -19,6 +20,7 @@ export interface ParsedSong {
   bpm: number
   durationSeconds: number
   tracks: ParsedTrack[]
+  lyrics: LyricLine[]
 }
 
 export function parseMidi(buffer: ArrayBuffer): ParsedSong {
@@ -45,5 +47,7 @@ export function parseMidi(buffer: ArrayBuffer): ParsedSong {
     .flatMap((t) => t.notes)
     .reduce((max, n) => Math.max(max, n.time + n.duration), 0)
 
-  return { bpm, durationSeconds: lastNote, tracks }
+  const lyrics = extractLyrics(buffer)
+
+  return { bpm, durationSeconds: lastNote, tracks, lyrics }
 }

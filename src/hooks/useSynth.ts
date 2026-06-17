@@ -14,14 +14,15 @@ export function useSynth(
   const [progress, setProgress] = useState(0)
   const synthsRef = useRef<TrackSynth[]>([])
   const rafRef = useRef<number>(0)
-  const beatRepeatRef = useRef<Tone.ToneEvent | null>(null)
+  const beatRepeatIdRef = useRef<number | null>(null)
+  const seekPositionRef = useRef(0)
 
   useEffect(() => {
     return () => {
       Tone.getTransport().stop()
       Tone.getTransport().cancel()
+      if (beatRepeatIdRef.current !== null) Tone.getTransport().clear(beatRepeatIdRef.current)
       disposeSynths(synthsRef.current)
-      beatRepeatRef.current?.dispose()
       cancelAnimationFrame(rafRef.current)
     }
   }, [])
@@ -30,8 +31,12 @@ export function useSynth(
     const transport = Tone.getTransport()
     transport.stop()
     transport.cancel()
+
+    if (beatRepeatIdRef.current !== null) {
+      transport.clear(beatRepeatIdRef.current)
+      beatRepeatIdRef.current = null
+    }
     disposeSynths(synthsRef.current)
-    beatRepeatRef.current?.dispose()
 
     transport.bpm.value = s.bpm
 
@@ -44,55 +49,39 @@ export function useSynth(
         transport.schedule((audioTime) => {
           onNoteOn(ti, note.velocity)
           if (ts.type === 'drum') {
-            const midiNum = note.midi
-            const isDrumKick = [35, 36, 38, 40].includes(midiNum)
-            if (isDrumKick) {
-              ts.kick?.triggerAttackRelease('C1', note.duration, audioTime, note.velocity)
-            } else {
-              ts.hihat?.triggerAttackRelease(note.duration, audioTime, note.velocity)
-            }
+            const isDrumKick = [35, 36, 38, 40].includes(note.midi)
+            if (isDrumKick) ts.kick?.triggerAttackRelease('C1', note.duration, audioTime, note.velocity)
+            else ts.hihat?.triggerAttackRelease(note.duration, audioTime, note.velocity)
           } else if (ts.type === 'bass') {
-            ;(ts.synth as Tone.MonoSynth).triggerAttackRelease(
-              note.note,
-              note.duration,
-              audioTime,
-              note.velocity,
-            )
+            ;(ts.synth as Tone.MonoSynth).triggerAttackRelease(note.note, note.duration, audioTime, note.velocity)
           } else {
-            ;(ts.synth as Tone.PolySynth).triggerAttackRelease(
-              note.note,
-              note.duration,
-              audioTime,
-              note.velocity,
-            )
+            ;(ts.synth as Tone.PolySynth).triggerAttackRelease(note.note, note.duration, audioTime, note.velocity)
           }
         }, note.time)
       })
     })
 
-    beatRepeatRef.current = new Tone.ToneEvent(() => {
+    beatRepeatIdRef.current = transport.scheduleRepeat(() => {
       onBeat()
-    })
-    const repeat = new Tone.Pattern((time) => { void time; onBeat() }, [0], 'up')
-    repeat.interval = '4n'
-    repeat.start(0)
-    beatRepeatRef.current = repeat as unknown as Tone.ToneEvent
+    }, '8n') as unknown as number
 
-    transport.schedule((time) => {
-      void time
+    transport.schedule(() => {
       setState('stopped')
-      setProgress(0)
+      setProgress(1)
+      cancelAnimationFrame(rafRef.current)
     }, s.durationSeconds)
   }, [onBeat, onNoteOn])
 
   useEffect(() => {
     if (!song) return
+    seekPositionRef.current = 0
     scheduleNotes(song)
     setState('stopped')
     setProgress(0)
   }, [song, scheduleNotes])
 
   const trackProgress = useCallback((duration: number) => {
+    cancelAnimationFrame(rafRef.current)
     const tick = () => {
       const pos = Tone.getTransport().seconds
       setProgress(Math.min(pos / duration, 1))
@@ -104,25 +93,49 @@ export function useSynth(
   const play = useCallback(async () => {
     if (!song) return
     await Tone.start()
-    Tone.getTransport().start()
+    const offset = seekPositionRef.current
+    Tone.getTransport().start(Tone.now(), offset)
     setState('playing')
     trackProgress(song.durationSeconds)
   }, [song, trackProgress])
 
   const pause = useCallback(() => {
     Tone.getTransport().pause()
+    seekPositionRef.current = Tone.getTransport().seconds
     setState('paused')
     cancelAnimationFrame(rafRef.current)
   }, [])
 
   const stop = useCallback(() => {
-    Tone.getTransport().stop()
-    Tone.getTransport().cancel()
+    seekPositionRef.current = 0
     if (song) scheduleNotes(song)
     setState('stopped')
     setProgress(0)
     cancelAnimationFrame(rafRef.current)
   }, [song, scheduleNotes])
 
-  return { state, progress, play, pause, stop }
+  const seek = useCallback((timeSeconds: number) => {
+    if (!song) return
+    const clamped = Math.max(0, Math.min(timeSeconds, song.durationSeconds))
+    seekPositionRef.current = clamped
+
+    const wasPlaying = Tone.getTransport().state === 'started'
+    scheduleNotes(song)
+
+    setProgress(clamped / song.durationSeconds)
+
+    if (wasPlaying) {
+      Tone.getTransport().start(Tone.now(), clamped)
+      setState('playing')
+      trackProgress(song.durationSeconds)
+    } else {
+      setState('paused')
+    }
+  }, [song, scheduleNotes, trackProgress])
+
+  const currentTime = (song?.durationSeconds ?? 0) > 0
+    ? progress * song!.durationSeconds
+    : 0
+
+  return { state, progress, currentTime, play, pause, stop, seek }
 }

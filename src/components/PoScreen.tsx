@@ -1,9 +1,8 @@
 import { useRef, useEffect } from 'react'
-import { drawFrame } from '../lib/animator'
+import { drawFrame, type DrawState } from '../lib/animator'
 
-const W = 128
-const H = 64
-const SCALE = 4
+const W = 160
+const H = 96
 
 interface Props {
   isPlaying: boolean
@@ -15,20 +14,25 @@ interface Props {
 
 export function PoScreen({ isPlaying, beat, frame, trackVelocities, trackCount }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const stateRef = useRef<DrawState>({ isPlaying, beat, frame, trackVelocities, trackCount })
 
   useEffect(() => {
-    const ctx = canvasRef.current?.getContext('2d')
-    if (!ctx) return
-    drawFrame(ctx, { frame, beat, activeChannels: [], velocities: trackVelocities, idle: !isPlaying }, W, H, trackCount, trackVelocities)
-  }, [isPlaying, beat, frame, trackVelocities, trackCount])
+    stateRef.current = { isPlaying, beat, frame, trackVelocities, trackCount }
+  })
 
-  return (
-    <canvas
-      ref={canvasRef}
-      width={W}
-      height={H}
-      className="po-screen"
-      style={{ width: W * SCALE, height: H * SCALE }}
-    />
-  )
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+    let rafId: number
+    const loop = () => {
+      drawFrame(ctx, stateRef.current, W, H)
+      rafId = requestAnimationFrame(loop)
+    }
+    rafId = requestAnimationFrame(loop)
+    return () => cancelAnimationFrame(rafId)
+  }, [])
+
+  return <canvas ref={canvasRef} width={W} height={H} className="po-screen" />
 }
