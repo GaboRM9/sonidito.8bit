@@ -1,0 +1,226 @@
+@import "tailwindcss";
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: #0d0d0d;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100svh;
+  font-family: 'Press Start 2P', monospace;
+  image-rendering: pixelated;
+}
+
+#root {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* ── Chassis ─────────────────────────────── */
+.chassis {
+  background: #1a1a1a;
+  border: 3px solid #333;
+  border-radius: 8px;
+  padding: 20px 20px 24px;
+  width: 560px;
+  max-width: 96vw;
+  box-shadow:
+    0 0 0 1px #111,
+    0 8px 32px rgba(0,0,0,0.8),
+    inset 0 1px 0 #2a2a2a;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* ── Header ──────────────────────────────── */
+.po-header {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.logo {
+  font-size: 18px;
+  color: #FFA500;
+  letter-spacing: 4px;
+  text-shadow: 0 0 8px rgba(255,165,0,0.6);
+}
+
+.logo-sub {
+  font-size: 9px;
+  color: #664400;
+  letter-spacing: 2px;
+}
+
+/* ── LCD Screen ──────────────────────────── */
+.po-screen {
+  display: block;
+  border: 2px solid #2a2000;
+  border-radius: 4px;
+  box-shadow:
+    inset 0 0 12px rgba(0,0,0,0.9),
+    inset 0 0 4px rgba(255,165,0,0.05),
+    0 0 6px rgba(255,165,0,0.15);
+  background: #0a0a0a;
+  /* scanline overlay */
+  background-image: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 3px,
+    rgba(0,0,0,0.15) 3px,
+    rgba(0,0,0,0.15) 4px
+  );
+  image-rendering: pixelated;
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 128 / 64;
+}
+
+/* ── Player ──────────────────────────────── */
+.player {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.player-info {
+  display: flex;
+  justify-content: space-between;
+  font-size: 8px;
+  color: #FFA500;
+}
+
+.time-display {
+  color: #664400;
+}
+
+.progress-bar {
+  height: 6px;
+  background: #2a2000;
+  border: 1px solid #3a2800;
+}
+
+.progress-fill {
+  height: 100%;
+  background: #FFA500;
+  box-shadow: 0 0 4px rgba(255,165,0,0.5);
+  transition: width 100ms linear;
+}
+
+.controls {
+  display: flex;
+  gap: 8px;
+}
+
+.ctrl-btn {
+  flex: 1;
+  background: #111;
+  border: 2px solid #FFA500;
+  color: #FFA500;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 8px;
+  padding: 10px 4px;
+  cursor: pointer;
+  letter-spacing: 1px;
+  transition: background 80ms, color 80ms;
+}
+
+.ctrl-btn:hover:not(:disabled) {
+  background: #FFA500;
+  color: #0a0a0a;
+}
+
+.ctrl-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.ctrl-btn:disabled {
+  border-color: #2a2000;
+  color: #2a2000;
+  cursor: not-allowed;
+}
+
+/* ── Uploader ────────────────────────────── */
+.uploader {
+  border: 2px dashed #3a2800;
+  padding: 16px 12px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 120ms, background 120ms;
+  min-height: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.uploader:hover,
+.uploader.dragging {
+  border-color: #FFA500;
+  background: rgba(255,165,0,0.04);
+}
+
+.upload-hint {
+  font-size: 7px;
+  color: #664400;
+  line-height: 2;
+  letter-spacing: 1px;
+}
+
+.file-name {
+  font-size: 8px;
+  color: #FFA500;
+  word-break: break-all;
+}
+
+.upload-error {
+  font-size: 7px;
+  color: #ff4400;
+  line-height: 1.6;
+}
+
+/* ── Channel Bars ────────────────────────── */
+.channel-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: 140px;
+  overflow-y: auto;
+}
+
+.channel-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.channel-name {
+  font-size: 6px;
+  color: #664400;
+  width: 52px;
+  flex-shrink: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.channel-track {
+  flex: 1;
+  height: 6px;
+  background: #1e1500;
+  border: 1px solid #2a2000;
+}
+
+.channel-fill {
+  height: 100%;
+  min-width: 2px;
+}
